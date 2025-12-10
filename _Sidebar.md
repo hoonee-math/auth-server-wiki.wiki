@@ -11,7 +11,7 @@
 <summary>Domain</summary>
 
 [A2-4-domain-and-JPA-Entity-repo-port.md](A2/A2-4-domain-and-JPA-Entity-repo-port.md)
-- [Domain Entity 와 Jpa Entity 분리 pattern](A2/A2-4-domain-and-JPA-Entity-repo-port)
+- [Domain Entity 와 Jpa Entity 분리 pattern](A2-4-domain-and-JPA-Entity-repo-port)
 
 </details>
 
