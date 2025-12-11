@@ -120,12 +120,11 @@ infrastructure/
 
 # 4. 패키지 구조 Best Practice (Domain-first + Hexagonal)
 
-```
+```bash
 user/
-  domain/
+  domain/ # domain entity, VO, 
     User.java
     UserStatus.java
-    UserDomainService.java
 
   application/
     port/
@@ -138,6 +137,7 @@ user/
     persistence/
       UserJpaEntity.java
       JpaUserRepositoryAdapter.java
+      UserJpaRepository.java  # interface
 ```
 
 * Domain은 누구에게도 의존하지 않음
