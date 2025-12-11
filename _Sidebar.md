@@ -25,6 +25,7 @@
 - [A2-3 User Domain 에 equals와 hashCode가 꼭 필요한가](A2-3-domain-user-equals-and-hashCode)
 - [A2-4-domain-and-JPA-Entity-repo-port.md](A2-4-domain-and-JPA-Entity-repo-port)
 - [A2-6-flyway.md](A2-6-flyway)
+- [A3-plan-A-update-.md](A3-plan-A-update)
 
 </details>
 
