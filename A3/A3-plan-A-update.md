@@ -117,7 +117,7 @@ com.example.authserver/
   * 실제 물리 삭제는 운영/관리용 시나리오에서만 사용.
 * 이 정책에 맞춰:
 
-  * FK `ON DELETE CASCADE`는 “강제 물리 삭제 시 보호장치”라는 주석을 Plan에 명시.
+  * FK `ON DELETE CASCADE`는 "강제 물리 삭제 시 보호장치"라는 주석을 Plan에 명시.
   * `users.email` unique 조건은
 
     * **정책 먼저 확정**:
@@ -125,6 +125,69 @@ com.example.authserver/
       * `status = 'ACTIVE'`만 막을지,
       * `status <> 'DELETED'`를 막을지.
     * 그리고 A2 요약 + ERD 둘 다 같은 조건으로 맞추기.
+
+### 0-6. JPA Entity Update 패턴 (DDD + JPA 현실 조합)
+
+> **"Domain은 비즈니스 규칙을 결정하고, Infrastructure는 영속성 동기화를 담당한다"**
+
+* **핵심 원칙**:
+  * Domain Entity에서 비즈니스 로직 실행 (`user.markAsDeleted()`)
+  * Repository Adapter는 **영속성 컨텍스트 활용 + 동기화**만 수행
+  * Infrastructure에서 JPA Entity를 수정하는 것 ≠ DDD 위반
+  * 비즈니스 **판단**이 Infrastructure에 있으면 위반, **기술적 동기화**는 정당한 책임
+
+* **JPA Entity 수정 패턴** (UPDATE 시):
+  1. ❌ **reconstruct() + merge**: 새 객체 생성 → merge 시 null 필드 덮어씀 위험
+  2. ❌ **Setter 남발**: 캡슐화 위배, 어디서든 변경 가능
+  3. ✅ **find + applyDomainChanges + dirty checking**:
+     - 영속성 컨텍스트 내 엔티티 조회
+     - Domain 결정을 JPA Entity에 반영
+     - JPA Auditing(`@LastModifiedDate`) 정상 작동
+     - Dirty Checking으로 자동 UPDATE
+
+* **JpaEntity 메서드 네이밍**:
+  * `applyDomainChanges(...)` 권장 - "Domain의 결정을 반영"이라는 의도 명확
+  * `update(...)` - 간결하지만 능동적 수정으로 오해 가능
+  * **선택 기준**: 프로젝트 일관성 우선
+
+* **Repository Adapter 구현 패턴**:
+  ```java
+  @Override
+  public User save(User domain) {
+      if (domain.getId() == null) {
+          // 신규: JPA Auditing이 createdAt/updatedAt 자동 설정
+          UserJpaEntity entity = UserMapper.toJpaEntity(domain);
+          return UserMapper.toDomain(jpaRepository.save(entity));
+      }
+
+      // 수정: 영속성 컨텍스트 활용
+      UserJpaEntity entity = jpaRepository.findById(domain.getId().value())
+          .orElseThrow();
+
+      // Domain의 결정을 JPA Entity에 반영 (기술적 동기화)
+      entity.applyDomainChanges(
+          domain.getEmail().value(),
+          domain.getUsername().value(),
+          domain.getStatus()
+      );
+
+      // save() 호출도 가능하지만 Dirty Checking만으로도 충분
+      return UserMapper.toDomain(jpaRepository.save(entity));
+  }
+  ```
+
+* **UserMapper.toJpaEntity() 간소화**:
+  * UPDATE 시에는 이 메서드를 호출하지 않음
+  * ID가 있으면 예외를 던지거나, 신규 생성만 처리하도록 명확화
+
+* **reconstruct() 메서드**:
+  * **제거 가능**: UPDATE 패턴에서 사용하지 않음
+  * **유지 가능**: 유틸성 메서드로 간주, 미래 확장성 고려
+  * **선택 기준**: 코드 명확성 vs 확장성
+
+* **참조**:
+  * 의사결정 문서: `docs/architecture/decisions/A3-1-jpa-entity-update-pattern.md`
+  * 적용 시점: A3-1 (User 모듈 리팩토링)
 
 ---
 
